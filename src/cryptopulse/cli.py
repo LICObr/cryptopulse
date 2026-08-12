@@ -16,17 +16,19 @@ DEFAULT_DB_PATH = "data/cryptopulse.db"
 
 
 def build_parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--coins", nargs="+", default=DEFAULT_COINS, help="coin ids to track")
+    common.add_argument("--db", default=DEFAULT_DB_PATH, help="path to the SQLite database file")
+
     parser = argparse.ArgumentParser(prog="cryptopulse")
-    parser.add_argument("--coins", nargs="+", default=DEFAULT_COINS, help="coin ids to track")
-    parser.add_argument("--db", default=DEFAULT_DB_PATH, help="path to the SQLite database file")
-
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("run-once", help="fetch prices a single time and store them")
 
-    run_parser = subparsers.add_parser("run", help="fetch prices on a repeating interval")
+    subparsers.add_parser("run-once", parents=[common], help="fetch prices a single time and store them")
+
+    run_parser = subparsers.add_parser("run", parents=[common], help="fetch prices on a repeating interval")
     run_parser.add_argument("--interval", type=int, default=60, help="seconds between fetches")
 
-    subparsers.add_parser("report", help="print the latest stored prices and their variation")
+    subparsers.add_parser("report", parents=[common], help="print the latest stored prices and their variation")
 
     return parser
 

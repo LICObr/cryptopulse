@@ -36,6 +36,9 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
+# the package lives under src/, so point Python at it
+export PYTHONPATH=src
+
 # fetch prices once and store them
 python -m cryptopulse run-once
 
