@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timedelta
 
 from cryptopulse.models import PricePoint
@@ -49,3 +50,30 @@ def test_history_orders_most_recent_first_and_respects_limit(tmp_path):
     assert len(history) == 2
     assert history[0].price_usd == 62000.0
     assert history[1].price_usd == 61000.0
+
+
+# --------------------------------------------------
+# test_each_operation_closes_its_connection
+# --------------------------------------------------
+
+
+def test_each_operation_closes_its_connection(tmp_path, monkeypatch):
+    close_calls = []
+    original_connect = sqlite3.connect
+
+    class TrackingConnection(sqlite3.Connection):
+        def close(self):
+            close_calls.append(self)
+            super().close()
+
+    def tracking_connect(*args, **kwargs):
+        kwargs["factory"] = TrackingConnection
+        return original_connect(*args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", tracking_connect)
+
+    storage = PriceStorage(str(tmp_path / "test.db"))  # 1 connection (create table)
+    storage.save([PricePoint("bitcoin", 65000.0, datetime.now())])  # 1 connection
+    storage.latest("bitcoin")  # 1 connection
+
+    assert len(close_calls) == 3

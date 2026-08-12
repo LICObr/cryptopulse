@@ -1,5 +1,7 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
+from typing import Iterator
 
 from cryptopulse.models import PricePoint
 
@@ -20,8 +22,24 @@ class PriceStorage:
 
     def __init__(self, db_path: str):
         self._db_path = db_path
-        with sqlite3.connect(self._db_path) as conn:
+        with self._connection() as conn:
             conn.execute(CREATE_TABLE_SQL)
+
+    # --------------------------------------------------
+    # _connection
+    # --------------------------------------------------
+
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        # sqlite3.Connection's own context manager only commits/rolls back
+        # the transaction — it does NOT close the connection. Without this
+        # wrapper every save/latest/history call would leak a connection.
+        conn = sqlite3.connect(self._db_path)
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     # --------------------------------------------------
     # save
@@ -29,7 +47,7 @@ class PriceStorage:
 
     def save(self, points: list[PricePoint]) -> None:
         rows = [(p.coin_id, p.price_usd, p.fetched_at.isoformat()) for p in points]
-        with sqlite3.connect(self._db_path) as conn:
+        with self._connection() as conn:
             conn.executemany(
                 "INSERT INTO price_points (coin_id, price_usd, fetched_at) VALUES (?, ?, ?)",
                 rows,
@@ -40,7 +58,7 @@ class PriceStorage:
     # --------------------------------------------------
 
     def latest(self, coin_id: str) -> PricePoint | None:
-        with sqlite3.connect(self._db_path) as conn:
+        with self._connection() as conn:
             row = conn.execute(
                 "SELECT coin_id, price_usd, fetched_at FROM price_points "
                 "WHERE coin_id = ? ORDER BY fetched_at DESC LIMIT 1",
@@ -56,7 +74,7 @@ class PriceStorage:
     # --------------------------------------------------
 
     def history(self, coin_id: str, limit: int = 100) -> list[PricePoint]:
-        with sqlite3.connect(self._db_path) as conn:
+        with self._connection() as conn:
             rows = conn.execute(
                 "SELECT coin_id, price_usd, fetched_at FROM price_points "
                 "WHERE coin_id = ? ORDER BY fetched_at DESC LIMIT ?",
