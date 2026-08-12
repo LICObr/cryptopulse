@@ -24,6 +24,15 @@ def test_percent_change_negative():
 
 
 # --------------------------------------------------
+# test_percent_change_returns_none_when_old_price_is_zero
+# --------------------------------------------------
+
+
+def test_percent_change_returns_none_when_old_price_is_zero():
+    assert percent_change(0, 50) is None
+
+
+# --------------------------------------------------
 # test_build_summary_returns_none_when_no_data
 # --------------------------------------------------
 

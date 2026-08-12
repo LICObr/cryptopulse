@@ -15,7 +15,9 @@ class CoinSummary:
 # --------------------------------------------------
 
 
-def percent_change(old_price: float, new_price: float) -> float:
+def percent_change(old_price: float, new_price: float) -> float | None:
+    if old_price == 0:
+        return None
     return ((new_price - old_price) / old_price) * 100
 
 
